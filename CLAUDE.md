@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Repository layout
+
+The React app (CA Firm OS) lives in **`frontend/`**, with its own `package.json`, `node_modules` and README. **All paths and commands below are relative to `frontend/`**, so run them there (`cd frontend`). The public CA Mitra website (Next.js) is a separate project outside this repository.
+
 ## What this is
 
 A frontend-only MVP of the Arquette Digital "CA Firm OS" / "CA Practice OS" blueprints (React 18 + Vite 8, HashRouter, lucide-react, hand-written SVG charts). There is no backend: an in-browser service layer mimics the planned REST API and enforces the same business rules. All data is fictional seed data generated relative to today's date. README.md documents demo personas and what is real vs simulated; docs/ARCHITECTURE.md maps blueprint sections to code.
@@ -9,6 +13,7 @@ A frontend-only MVP of the Arquette Digital "CA Firm OS" / "CA Practice OS" blue
 ## Commands
 
 ```bash
+cd frontend
 npm install
 npm run dev            # http://localhost:5173
 npm test               # all tests: node --test "tests/**/*.test.js"  (needs Node >= 22.12)
@@ -18,7 +23,7 @@ npm run build          # dist/ (base './', works from any sub-path)
 npm run preview        # serve dist on :4173
 ```
 
-There is no linter or type checker. CI (`.github/workflows/ci-cd.yml`) runs `npm ci`, `npm test` and `npm run build`; pushes to `main` deploy `dist/` to GitHub Pages (skips with a warning until Pages is enabled in repo settings).
+There is no linter or type checker. CI (`.github/workflows/ci-cd.yml`, at the repository root) runs `npm ci`, `npm test` and `npm run build` in `frontend/`; pushes to `main` deploy `frontend/dist/` to GitHub Pages (skips with a warning until Pages is enabled in repo settings).
 
 ## Architecture
 
