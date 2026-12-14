@@ -1,0 +1,44 @@
+/* The joining form (app/Join.tsx) and HR's view of it (pages/people/Joining.tsx). */
+.join-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: start center; padding: 32px 16px 60px; background: radial-gradient(700px 420px at 100% 0%, color-mix(in oklab, var(--accent) 13%, transparent), transparent), var(--bg); }
+.join-card { width: 100%; max-width: 720px; padding: 28px 32px 32px; border-radius: 20px; background: var(--surface-solid); border: 1px solid var(--line); }
+.join-card header { display: flex; align-items: center; gap: 14px; }
+.join-card h1 { font-size: 23px; font-weight: 720; letter-spacing: -0.5px; line-height: 1.2; }
+.join-card header p { color: var(--text-2); }
+.join-card h2 { margin: 26px 0 12px; font-size: 15.5px; font-weight: 680; }
+.join-card h2 small { margin-left: 6px; font-size: 12px; font-weight: 450; color: var(--text-2); }
+.join-card .input { min-height: 42px; }
+.join-note { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); white-space: pre-wrap; }
+.join-docs { display: grid; gap: 8px; margin-bottom: 12px; }
+.join-doc { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.join-doc > svg { flex: none; color: var(--text-3); }
+.join-doc .grow { min-width: 0; }
+.join-doc b { display: block; font-size: 13.5px; font-weight: 600; }
+.join-doc em { font-style: normal; font-weight: 400; color: var(--text-2); }
+.join-doc .tiny { display: block; overflow-wrap: anywhere; }
+.join-doc.pick { position: relative; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; cursor: pointer; }
+.join-doc.pick:hover, .join-doc.pick:focus-within { border-color: var(--accent); }
+.join-doc.has { border-style: solid; }
+.join-doc.has > svg { color: var(--ok); }
+.join-doc input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.join-agree { display: flex; gap: 10px; margin: 18px 0; font-size: 13.5px; cursor: pointer; }
+.join-agree input { flex: none; width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); }
+.join-card .si-error { margin-bottom: 12px; }
+.join-done { max-width: 460px; margin-top: 12vh; padding: 40px 32px; text-align: center; }
+.join-done > span { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 16px; border-radius: 50%; color: #fff; background: var(--accent); }
+.join-done p { margin-top: 8px; color: var(--text-2); }
+.join-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12px; text-align: center; color: var(--text-2); }
+.join-steps i { display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto 5px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-weight: 650; }
+.join-steps .done i { color: #fff; background: var(--ok); border-color: var(--ok); }
+.join-steps .now { color: var(--text); font-weight: 650; }
+.join-steps .now i { border: 2px solid var(--accent); }
+.join-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); }
+.join-ask .grow { flex-basis: 220px; }
+.join-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0; }
+.join-facts dt { font-size: 12px; color: var(--text-2); }
+.join-facts dd { margin: 1px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.join-facts .wide { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .join-page { padding: 12px 10px 40px; }
+  .join-card { padding: 20px 16px 24px; }
+  .join-doc.pick { gap: 9px; }
+}

@@ -1,0 +1,27 @@
+/* Settings → Roles & permissions (pages/settings/Roles.tsx). Loaded before app.css, so rules here use their own class names. */
+.roles { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 16px; align-items: start; }
+.roles-list { padding: 10px 8px; position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; }
+.roles-group { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); padding: 10px 10px 4px; }
+.roles-item { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: 9px; font-size: 13px; color: var(--text-2); border-left: 3px solid transparent; }
+.roles-item:hover { background: var(--sunken); color: var(--text); }
+.roles-item.on { background: var(--accent-soft); color: var(--text); font-weight: 650; border-left-color: var(--accent); }
+.roles-item .chip { font-size: 10.5px; padding: 0 7px; }
+.roles-add { margin: 8px 6px 2px; }
+.roles-main { padding: 14px 16px 12px; min-width: 0; }
+.roles-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.roles-head h3 { font-size: 16px; }
+.roles-note { margin: 10px 0 0; padding: 7px 10px; border-radius: 8px; background: var(--sunken); color: var(--text-2); }
+.roles-note.warn { background: var(--warn-soft); color: var(--warn); }
+.roles-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
+.roles-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-solid); transition: border-color 0.15s ease, background-color 0.15s ease; }
+.roles-card.on { border-color: var(--accent-line); }
+.roles-card.open { grid-column: span 1; }
+.roles-name { font-size: 13.5px; color: var(--text-2); }
+.roles-card.on .roles-name { font-weight: 700; color: var(--text); }
+.roles-more { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; border: 0; background: transparent; padding: 0; color: var(--accent); }
+.roles-more:hover { text-decoration: underline; }
+.roles-perms { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.roles-perms input { accent-color: var(--accent); margin: 0; }
+.roles-foot { margin: 12px 0 0; }
+@media (max-width: 1100px) { .roles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .roles { grid-template-columns: 1fr; } .roles-list { position: static; max-height: none; } .roles-grid { grid-template-columns: 1fr; } }

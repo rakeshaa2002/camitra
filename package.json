@@ -1,0 +1,27 @@
+{
+  "name": "ca-firm-os-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Root convenience scripts for CA Firm OS (delegates to frontend/ and backend/)",
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix backend run setup",
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:demo": "npm --prefix frontend run dev:demo",
+    "start": "npm --prefix backend start",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "test:frontend": "npm --prefix frontend test",
+    "test:backend": "npm --prefix backend test",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "cli": "npm --prefix backend run cli --",
+    "vectors": "docker compose up -d qdrant",
+    "vectors:stop": "docker compose stop qdrant"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

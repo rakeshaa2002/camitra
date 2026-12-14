@@ -1,0 +1,7 @@
+{
+  // The rules the backend also runs. `npm run typecheck` in backend/ writes their types (only those) to node_modules/.types
+  // and checks the backend against them, so its stricter settings do not apply to these files.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "composite": true, "noEmit": false, "emitDeclarationOnly": true, "rootDir": "src", "outDir": "node_modules/.types", "tsBuildInfoFile": "node_modules/.types/rules.tsbuildinfo" },
+  "include": ["src/types.ts", "src/domain", "src/state", "src/lib", "src/data", "src/store"]
+}

@@ -4,7 +4,7 @@
 
 A working, clickable MVP of the **Arquette Digital CA Firm Operating System** blueprint. It runs entirely in the browser. The firm workspace, per-client double-entry books, the growth funnel (website → chatbot → CRM → client), the compliance calendar, documents and the client portal, people, billing, reports and settings are all built.
 
-There is no backend yet. A service layer inside the app mirrors the blueprint's REST API and enforces the same rules a server would (permissions, maker-checker, balanced journals, period locks, audit). That logic can move to a real backend later without rewriting the screens. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+This page describes the **demo**, which needs no backend. With the [backend](../backend/README.md), firms start empty, staff and clients sign in with their own accounts, and all work and files are saved in PostgreSQL. A service layer inside the app mirrors the blueprint's REST API and enforces the same rules a server would (permissions, maker-checker, balanced journals, period locks, audit). The backend runs this same code. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 > All firm, client, staff and financial data is **fictional demo data**, generated relative to today's date.
 
@@ -12,7 +12,8 @@ There is no backend yet. A service layer inside the app mirrors the blueprint's 
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev:demo   # the demo, on http://localhost:5174
+npm run dev        # with the backend, on http://localhost:5173
 npm test           # §18 acceptance + accounting documents + audit + Practice OS modules + HRMS
 npm run build      # static build in dist/ (relative paths, works from any folder)
 npm run preview    # serve the build on http://localhost:4173
@@ -20,7 +21,7 @@ npm run preview    # serve the build on http://localhost:4173
 
 **CI/CD:** `.github/workflows/ci-cd.yml` runs `npm ci`, the tests and the build on every push and pull request; pushes to `main` deploy `dist/` to GitHub Pages (enable once: Settings → Pages → Source: GitHub Actions).
 
-Requires Node 22 or newer (the test script uses `node --test` with a glob). Data is saved in the browser (`localStorage`) and stays in sync across open tabs. To start over, use **Settings → Backups & data → Reset demo data**, or the reset button in the persona menu.
+Requires Node 22.18 or newer (the tests run the TypeScript files directly). `npm run typecheck` checks the types. Demo data is saved in the browser (`localStorage`) and stays in sync across open tabs. To start over, use **Settings → Backups & data → Reset demo data**, or the reset button in the persona menu.
 
 ## Signing in
 
@@ -85,18 +86,20 @@ Other things worth showing:
 - **People operations**: QR attendance (optional geofence), overtime from attendance, payroll with PF/ESI/PT/TDS posting to the firm's books after maker-checker approval, payslips, appraisals (self → manager → HR) and training with knowledge checks.
 - **Communication Centre**: team chat with @mentions, client queries with service-level timers (clients can raise them from the portal), one history across channels, templates and scheduled messages (WhatsApp only with consent).
 - **Knowledge & Training Centre**: SOPs, policies and tax updates with versions and read-acknowledgement; Firm Memory notes that survive staff changes.
-- **AI Practice Assistant** (top bar): ask "What needs my attention today?", "Summarise Sharma Traders", "Who has capacity this week?", "How do I reconcile GSTR-2B?" — rule-based over your permitted data, with links to the records.
+- **AI Practice Assistant** (top bar): ask "What needs my attention today?", "Summarise Sharma Traders", "Who has capacity this week?", "How do I reconcile GSTR-2B?" — rule-based over your permitted data, with links to the records. With the backend, questions about how the firm works are answered by Google Gemini from the firm's knowledge base, through a Qdrant vector database in Docker, with the articles used as links (backend/README.md, "Practice Assistant").
 - **Settings → Licence** and **Backups & data → Client data deletion** (two-person rule; personal data erased, financial records retained for the statutory period).
 
 - **Sales & Purchases** (Accounting → a client's books): invoices and bills with paid / part-paid / overdue status from FIFO settlement, estimates and purchase orders that convert into *draft* vouchers, recurring invoices, customer/vendor master with credit terms and advances, credit and debit notes. "Record receipt" opens a prefilled voucher.
-- **Inventory** (Sharma Traders): item master, stock summary, item movement ledger and physical-count adjustments valued at weighted average.
+- **Inventory** (Sharma Traders): item master, stock summary (also by location), item movement ledger, pending orders, period-end cut-off (goods received but not billed, dispatched but not invoiced) and physical-count adjustments valued at weighted average.
+- **Trading operations** (Sharma Traders): counter sales with a day close that posts one sales voucher a day, marketplace orders and settlements, production teams and bills of material, job-work material tracking with the ITC-04 working, and the client's own employees, attendance and salary sheet (demo PF/ESI/PT values) posted as a salary journal.
 - **TDS** tab: deductions by section, monthly challan tracker against the 7th-of-next-month due date, TDS deducted by customers.
 - **Compliance worklists:** ITR by assessment year, TDS/TCS across clients, ROC/MCA with SRN evidence and DSC expiry, and a filings register (CSV).
 - **Audit files:** Compliance → Audit. Programme by area, workpapers with preparer/reviewer, sampling, findings with management responses, and senior → manager → partner sign-off with UDIN that locks the file.
 - **Client engagements:** add or end a service on a client profile; obligations and tasks follow.
 
 - **⌘K / Ctrl+K command bar:** try *"Show me all GST clients in Karnataka with pending GSTR-3B filings"* or *"Draft a polite reminder to Sharma Traders for bank statements"*. The mic button uses the browser's speech recognition where available.
-- **Zero-touch onboarding:** Clients → Onboard client. Drop a PAN, certificate of incorporation or 26AS (or use the samples). Fields are extracted with confidence scores, then the entity and its compliance calendar are created.
+- **Client onboarding by email:** Clients → Onboard client asks only for the client's name, mobile and email and the documents to request. The client gets a form by email, fills in their business details and uploads the documents; the firm checks them under Onboarding forms and creates the client in one step.
+- **Zero-touch onboarding:** Clients → Onboard client → Enter all details yourself. Drop a PAN, certificate of incorporation or 26AS (or use the samples). Fields are extracted with confidence scores, then the entity and its compliance calendar are created.
 - **Focus Mode** on any task: communication on the left, checklist in the centre, AI summary on the right.
 - **Malware scan:** upload a file named `eicar-test.pdf` in the portal. It is quarantined and never becomes downloadable.
 - **Dark mode:** the moon icon in the top bar. Dashboards are resizable bento grids; drag to rearrange.
@@ -140,10 +143,10 @@ Other things worth showing:
 - Off-site backups
 - Government portal filing. The app records the acknowledgement and evidence; it does not file returns itself.
 
+**Not in the demo, but in the [backend](../backend/README.md):** a shared database, real sign-in and stored files.
+
 **Not in this MVP:**
 
-- A real backend or multi-user database
-- Real authentication
 - Encryption at rest
 - Biometric attendance (blueprint §20)
 - GSP or MCA API integrations
@@ -158,9 +161,9 @@ src/
   app/          shell, routing, sign-in, ⌘K command bar, demo guide, error boundary
   pages/        one folder per module (home, leads, clients, work, compliance, accounting,
                 documents, billing, people, reports, settings, portal, site)
-  components/   UI kit (ui.jsx), charts (viz.jsx), task widgets (work.jsx)
+  components/   UI kit (ui.tsx), charts (viz.tsx), task widgets (work.tsx)
   domain/       pure business rules: ledger, gst, bankrec, compliance, tasks, rbac, leads, ...
-  store/        in-browser store + service API (store/api/*): the future REST boundary
+  store/        in-browser store + service API (store/api/*), which the backend also runs
   state/        selectors that every dashboard KPI and its drill-down list share
   data/         seed data (fictional) and templates
 tests/          acceptance tests mapped to blueprint §18
