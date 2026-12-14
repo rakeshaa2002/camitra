@@ -31,7 +31,9 @@ import { seedTaxRecords } from './taxrecords.ts'
 import { seedErp } from './erp.ts'
 
 import { seedClientForms } from './forms.ts'
-export const SEED_VERSION = 32
+import { seedExtras } from './extras.ts'
+
+export const SEED_VERSION = 33
 
 export function buildSeed(today = todayIso()) {
   const curFy = fyOf(today)
@@ -77,6 +79,7 @@ export function buildSeed(today = todayIso()) {
   seedTaxRecords(db, { today })
   seedErp(db, { today })
   seedClientForms(db, { today })
+  seedExtras(db, { today })
   db.meta.focusMonth = focus
   return db
 }

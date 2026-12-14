@@ -1,0 +1,278 @@
+// The database. Change a model here, then run "npm run db:change -- what_changed" to write the migration.
+// Check constraints, the append-only audit trigger and the index on lower(name) are only in the migrations.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A CA firm.
+model Tenant {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  created_at    DateTime       @default(now()) @db.Timestamptz(6)
+  active        Boolean        @default(true)
+  state_code    String         @default("")
+  plan          String         @default("trial")
+  price_paise   BigInt         @default(0)
+  valid_until   DateTime?      @db.Date
+  staff_limit   Int?
+  note          String         @default("")
+  announcements Announcement[]
+  audit_events  AuditEvent[]
+  clients       Client[]
+  files         File[]
+  joining_forms JoiningForm[]
+  client_forms  ClientForm[]
+  payments      Payment[]
+  users         User[]
+  workspace     Workspace?
+
+  @@map("tenants")
+}
+
+/// The super admin (no tenant), staff, and clients' portal sign-ins (role client).
+model User {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String?        @db.Uuid
+  email          String         @unique
+  name           String
+  title          String         @default("")
+  role           String         @unique(map: "one_superadmin", where: raw("(role = 'superadmin'::text)"))
+  manager_id     String?        @db.Uuid
+  active         Boolean        @default(true)
+  password_hash  String?
+  mfa_enabled    Boolean        @default(false)
+  mfa_secret     String?
+  mfa_last_step  BigInt         @default(0)
+  last_login_at  DateTime?      @db.Timestamptz(6)
+  created_at     DateTime       @default(now()) @db.Timestamptz(6)
+  phone          String         @default("")
+  team           String         @default("")
+  branch_id      String         @default("")
+  mfa_required   Boolean        @default(false)
+  client_id      String?        @unique @db.Uuid
+  tenant         Tenant?        @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  client         Client?        @relation(fields: [tenant_id, client_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction, map: "users_client")
+  manager        User?          @relation("team", fields: [tenant_id, manager_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  team_members   User[]         @relation("team")
+  did            AuditEvent[]   @relation("actor")
+  done_to        AuditEvent[]   @relation("target")
+  files          File[]
+  joining_forms  JoiningForm[]
+  client_forms   ClientForm[]
+  invite         Invite?
+  recovery_codes RecoveryCode[]
+  sessions       Session[]
+  workspace_ops  WorkspaceOp[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, client_id])
+  @@index([tenant_id, manager_id], map: "users_manager")
+  @@map("users")
+}
+
+/// One signed-in device. token_hash is its refresh token; the access token (JWT) carries this id.
+model Session {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  token_hash   String    @unique
+  prev_hash    String?   @unique
+  rotated_at   DateTime? @db.Timestamptz(6)
+  user_id      String    @db.Uuid
+  stage        String
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  last_seen_at DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at   DateTime  @db.Timestamptz(6)
+  ip           String?
+  user_agent   String?
+  user         User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id], map: "sessions_user")
+  @@map("sessions")
+}
+
+model Invite {
+  user_id    String   @id @db.Uuid
+  token_hash String   @unique
+  expires_at DateTime @db.Timestamptz(6)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("invites")
+}
+
+model RecoveryCode {
+  user_id   String @db.Uuid
+  code_hash String
+  user      User   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([user_id, code_hash])
+  @@map("recovery_codes")
+}
+
+model AuthThrottle {
+  key      String   @id
+  hits     Int
+  reset_at DateTime @db.Timestamptz(6)
+
+  @@map("auth_throttle")
+}
+
+/// Sign-ins and account changes. Append-only.
+model AuditEvent {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  tenant_id  String?  @db.Uuid
+  actor_id   String?  @db.Uuid
+  actor_role String
+  action     String
+  target_id  String?  @db.Uuid
+  summary    String
+  before     Json?
+  after      Json?
+  ip         String?
+  tenant     Tenant?  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  actor      User?    @relation("actor", fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  target     User?    @relation("target", fields: [target_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, id(sort: Desc)], map: "audit_tenant")
+  @@map("audit_events")
+}
+
+/// A firm's client that has a portal sign-in. The client's work is in records.
+model Client {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  name       String
+  type       String   @default("")
+  state_code String   @default("")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user       User?
+
+  @@unique([tenant_id, id])
+  @@map("clients")
+}
+
+/// What a firm paid for its plan.
+model Payment {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  paid_on      DateTime  @db.Date
+  amount_paise BigInt
+  method       String
+  reference    String    @default("")
+  plan         String
+  valid_until  DateTime  @db.Date
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  cancelled_at DateTime? @db.Timestamptz(6)
+  tenant       Tenant    @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, paid_on(sort: Desc)], map: "payments_tenant")
+  @@map("payments")
+}
+
+/// From the super admin to all firms (no tenant) or one.
+model Announcement {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String?   @db.Uuid
+  message    String
+  ends_on    DateTime? @db.Date
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  ended_at   DateTime? @db.Timestamptz(6)
+  tenant     Tenant?   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("announcements")
+}
+
+/// A firm's work. rev goes up with every change.
+model Workspace {
+  tenant_id  String        @id @db.Uuid
+  rev        Int           @default(0)
+  created_at DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at DateTime      @default(now()) @db.Timestamptz(6)
+  tenant     Tenant        @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  records    Record[]
+  ops        WorkspaceOp[]
+
+  @@map("workspaces")
+}
+
+/// One record of the app: a task, a client, a voucher, a message… Read and written only by src/workspace.
+model Record {
+  tenant_id  String    @db.Uuid
+  part       String
+  id         String
+  pos        Float
+  data       Json      @db.Json
+  live       Boolean   @default(true)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+  workspace  Workspace @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, part, id])
+  @@map("records")
+}
+
+/// Changes already saved, so one that a browser sends again does not run twice.
+model WorkspaceOp {
+  tenant_id String    @db.Uuid
+  seed      String
+  user_id   String    @db.Uuid
+  method    String
+  at        DateTime  @default(now()) @db.Timestamptz(6)
+  workspace Workspace @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction)
+  user      User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, seed])
+  @@index([at], map: "workspace_ops_at")
+  @@map("workspace_ops")
+}
+
+/// The link to a new joiner's form. The answers are in their candidate record; a new link replaces the old one.
+model JoiningForm {
+  tenant_id    String   @db.Uuid
+  candidate_id String
+  token_hash   String   @unique
+  expires_at   DateTime @db.Timestamptz(6)
+  sent_by      String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sender       User     @relation(fields: [sent_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, candidate_id])
+  @@map("joining_forms")
+}
+
+/// The link a new client got to fill in their onboarding form; the form itself is in the firm's data (clientForms).
+model ClientForm {
+  tenant_id  String   @db.Uuid
+  form_id    String
+  token_hash String   @unique
+  expires_at DateTime @db.Timestamptz(6)
+  sent_by    String   @db.Uuid
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sender     User     @relation(fields: [sent_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, form_id])
+  @@map("client_forms")
+}
+
+/// Uploaded documents, receipts, bills, chat photos and voice messages.
+model File {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  user_id    String   @db.Uuid
+  name       String
+  type       String
+  size       Int
+  sha256     String
+  data       Bytes
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id], map: "files_tenant")
+  @@map("files")
+}

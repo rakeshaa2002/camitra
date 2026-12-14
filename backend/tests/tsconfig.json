@@ -1,0 +1,7 @@
+{
+  // The tests read JSON answers and the app's data, so their values may be untyped.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noImplicitAny": false, "strictNullChecks": false, "useUnknownInCatchVariables": false },
+  "include": [".", "../src/express.d.ts"],
+  "references": [{ "path": "../../frontend/tsconfig.rules.json" }]
+}

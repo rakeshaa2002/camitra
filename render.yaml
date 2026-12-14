@@ -1,0 +1,41 @@
+# Render settings for the free plan: one web service that serves the website and the API at the same address, and its database.
+# In Render: New > Blueprint > choose this repository. Steps and limits are in backend/README.md ("On Render").
+# The free database is DELETED about 44 days after it is made (it expires after 30) and has no backups: for demos only.
+services:
+  - type: web
+    name: ca-firm-os
+    runtime: node
+    plan: free
+    region: singapore # the closest to India; the database must be in the same region
+    branch: main
+    buildCommand: npm --prefix backend ci && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    startCommand: node backend/src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ca-firm-db
+          property: connectionString
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VITE_API_URL # read while the website is built: use the API, not the demo mode
+        value: /api/v1
+      - key: SERVE_APP # this server also answers for the website
+        value: "true"
+      - key: TRUST_PROXY # Render's own proxy
+        value: "1"
+      # Optional, added by hand in the service's Environment tab:
+      #   GEMINI_API_KEY, QDRANT_URL, QDRANT_API_KEY   the Practice Assistant's knowledge answers (Qdrant Cloud has a free plan)
+      #   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS   email, on a paid plan only: free services cannot reach mail servers
+
+databases:
+  - name: ca-firm-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: ca_firm
+    user: ca_firm

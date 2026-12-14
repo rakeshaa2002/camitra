@@ -27,7 +27,7 @@ describe('Boxes and folders', () => {
   test('every document type and seeded file has a listed folder and category', () => {
     assert.deepEqual(Object.keys(DOC_TYPES).filter((k) => !TYPE_HOME[k]), [])
     for (const [folder, category] of Object.values(TYPE_HOME)) assert.ok(FOLDERS.includes(folder) && CATEGORIES.includes(category))
-    for (const d of db().documents) assert.ok(FOLDERS.includes(d.folder) && CATEGORIES.includes(d.category), d.title)
+    for (const d of db().documents) assert.ok(folderList(db()).includes(d.folder) && CATEGORIES.includes(d.category), d.title)
   })
   test('verified + pending = total, missing = open requests, and folders add up', () => {
     const rows = S.documentRows(db(), user('u_rajiv'))
@@ -111,6 +111,7 @@ describe('Upload and verify', () => {
 
 describe('Folders', () => {
   test('add, use, protect and remove a folder', () => {
+    const before = folderList(db())
     assert.throws(() => as('u_meera').docs.addFolder('Loans'), /permission|cannot|allowed/i)
     assert.equal(as('u_arun').docs.addFolder('  Loans   & property '), 'Loans & property')
     assert.deepEqual(folderList(db()).slice(-2), ['Loans & property', 'Other'])
@@ -123,7 +124,7 @@ describe('Folders', () => {
     assert.throws(() => as('u_arun').docs.removeFolder('Loans & property'), /Move the documents/)
     as('u_arun').docs.organise(id, { folder: 'Other' })
     as('u_arun').docs.removeFolder('Loans & property')
-    assert.deepEqual(folderList(db()), FOLDERS)
+    assert.deepEqual(folderList(db()), before)
     assert.throws(() => as('u_arun').docs.removeFolder('GST'), /Only folders your firm added/)
   })
   test('changing a category can raise a file to restricted but never lowers it', () => {

@@ -1,0 +1,42 @@
+{
+  "name": "ca-firm-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CA Firm OS API: firms, staff accounts and sign-in",
+  "type": "module",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "setup": "node scripts/setup.ts",
+    "dev": "node --env-file=.env --watch src/server.ts",
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "cli": "node --env-file=.env src/cli.ts",
+    "cli:render": "node --env-file=.env.render src/cli.ts",
+    "db:change": "node scripts/change.ts",
+    "db:view": "prisma studio",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"tests/*.test.ts\"",
+    "typecheck": "tsc -p ../frontend/tsconfig.rules.json && tsc -p . && tsc -p tests"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.4",
+    "pg": "^8.23.1",
+    "prisma": "7.10.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

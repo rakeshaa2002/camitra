@@ -71,3 +71,15 @@ describe('Client overview', () => {
     for (const [k] of S.TASK_ACTION_BUCKETS) assert.equal(w.counts[k], firm.filter((r) => r.bucket === k).length)
   })
 })
+
+describe('Sample data', () => {
+  test('no part of the app that people can see is empty', () => {
+    const inside = ['rateLimits', 'handovers', 'deletionRequests'] // not shown on any screen
+    for (const day of ['2026-12-15', '2027-01-01']) { // in April the growth history is empty: a new year has just begun
+      const db = buildSeed(day)
+      const empty = (o) => Object.entries<any>(o).filter(([, v]) => v && typeof v === 'object' && !Object.keys(v).length).map(([k]) => k)
+      assert.deepEqual(empty(db).filter((k) => !inside.includes(k)), [], day)
+      assert.deepEqual(empty(db.books), [], day)
+    }
+  })
+})

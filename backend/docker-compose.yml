@@ -1,0 +1,38 @@
+# The databases, in Docker: PostgreSQL for all the app's data, and Qdrant for the Practice Assistant's knowledge answers (src/rag).
+# "npm run setup" starts them the first time and "npm run dev" at the project root starts them every day. Passwords come from .env.
+#   docker compose up -d      start (run these in backend/)
+#   docker compose stop       stop; the data stays in the "db" and "qdrant" volumes
+#   docker compose down -v    DELETES ALL DATA. Never add -v unless you mean that
+name: ca-firm
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432" # reachable from this computer only
+    volumes:
+      - db:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:-} # the "postgres" admin; the app signs in as DB_USER, which setup creates
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=en-IN --encoding=UTF8
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333" # REST API, reachable from this computer only
+    volumes:
+      - qdrant:/qdrant/storage
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+volumes:
+  db:
+  qdrant:
