@@ -15,7 +15,7 @@ import CheckInButton from './CheckInButton.tsx'
 import CaLogo from '../components/CaLogo.tsx'
 import { CallsProvider } from './Calls.tsx'
 import AccountMenu from './Account.tsx'
-import NoticeBar, { SavingBar } from './NoticeBar.tsx'
+import NoticeBar, { SavingBar, UpdateBar } from './NoticeBar.tsx'
 import { SERVER } from '../lib/server.ts'
 
 export function navFor(user) {
@@ -195,6 +195,7 @@ export default function Shell() {
           </div>
           <IconButton icon={LogOut} label="Sign out" onClick={() => leave()} />
         </header>
+        <UpdateBar />
         {SERVER && <><SavingBar /><NoticeBar /></>}
         <main className="content" id="main" ref={mainRef}>
           <ErrorBoundary key={inBooks ? loc.pathname.split('/').slice(0, 3).join('/') : loc.pathname}>

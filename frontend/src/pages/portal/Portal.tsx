@@ -21,7 +21,7 @@ import { gstSummary } from '../../domain/ledger.ts'
 import { REQ_STATUS } from '../../domain/documents.ts'
 import { handlerOf } from '../../domain/route.ts'
 import { finishUpload, openDocument, storeDocument } from '../../lib/uploads.ts'
-import { SavingBar } from '../../app/NoticeBar.tsx'
+import { SavingBar, UpdateBar } from '../../app/NoticeBar.tsx'
 import { inr, inrP, firstName, maskPan, maskGstin } from '../../lib/format.ts'
 import { fmtShort, fmtDate, timeAgo, monthEnd } from '../../lib/dates.ts'
 import { QUERY_CATEGORIES, queryNo } from '../../domain/queries.ts'
@@ -387,6 +387,7 @@ export default function Portal() {
           <Button size="sm" variant="ghost" icon={LogOut} onClick={logout}>Sign out</Button>
         </header>
 
+        <UpdateBar />
         {SERVER && <SavingBar />}
         <main className="content" onClick={() => mobileOpen && setMobileOpen(false)}>
           <div className="page-enter" key={tab}>

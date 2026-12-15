@@ -22,3 +22,30 @@
 .call-bar .icon-btn.off { background: var(--warn-soft); color: var(--warn); }
 .call-bar .icon-btn.end { background: #c23b31; color: #fff; }
 @media (max-width: 560px) { .call-card, .call-card.window.small { right: 12px; top: 66px; width: calc(100vw - 24px); max-width: none; } }
+
+/* The whole screen, like a meeting: the other people fill it, your own picture sits in a corner. */
+.call-card.window.full { inset: 0; width: auto; max-width: none; max-height: none; height: 100vh; height: 100dvh; padding: 14px 18px 20px; gap: 12px; border: 0; border-radius: 0; background: #0b1220; color: #e2e8f0; box-shadow: none; overflow: hidden; z-index: 60; animation: none; }
+.call-card.full .call-head { cursor: default; font-size: 16px; }
+.call-card.full .call-status { color: #cbd5e1; font-size: 14px; }
+.call-card.full .call-head .icon-btn { color: #e2e8f0; }
+.call-card.full .call-head .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.call-card.full .call-grid { position: relative; flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.call-card.full .call-grid.n2 { grid-template-columns: minmax(0, 1fr); }
+.call-card.full .call-tile { aspect-ratio: auto; height: 100%; min-height: 0; border-radius: 16px; background: #1e293b; }
+.call-card.full .call-tile video { object-fit: contain; }
+.call-card.full .call-name { left: 12px; bottom: 12px; font-size: 14px; padding: 3px 10px; }
+.call-card.full .call-tile.pip { position: absolute; right: 16px; bottom: 16px; z-index: 2; width: clamp(130px, 22%, 280px); height: auto; aspect-ratio: 4 / 3; border: 2px solid rgba(255, 255, 255, 0.18); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.call-card.full .call-tile.pip video { object-fit: cover; }
+.call-card.full .call-tile.pip .call-name { left: 6px; bottom: 6px; font-size: 12px; }
+.call-card.full .call-bar { gap: 16px; }
+.call-card.full .call-bar .icon-btn { width: 54px; height: 54px; background: #334155; color: #fff; }
+.call-card.full .call-bar .icon-btn:hover { background: #475569; }
+.call-card.full .call-bar .icon-btn.off { background: #f1c4c0; color: #7f1d1d; }
+.call-card.full .call-bar .icon-btn.end { width: 72px; border-radius: 27px; background: #c23b31; }
+.call-help { padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); color: var(--text); }
+.call-card.full .call-help { align-self: center; max-width: 560px; text-align: center; }
+@media (max-width: 560px) {
+  .call-card.window.full { left: 0; top: 0; width: 100vw; padding: 10px 10px 16px; }
+  .call-card.full .call-tile video { object-fit: cover; }
+  .call-card.full .call-tile.pip { right: 10px; bottom: 10px; width: 34%; aspect-ratio: 3 / 4; }
+}

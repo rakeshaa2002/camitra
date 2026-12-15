@@ -4,7 +4,7 @@
 // api.practice; the live sound and video are in lib/callRoom.ts.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, Minimize2, Maximize2 } from 'lucide-react'
+import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, Minimize, Minimize2, Maximize, Maximize2 } from 'lucide-react'
 import { api, useDb, useToast } from '../store/hooks.ts'
 import { Avatar, Button, IconButton } from '../components/ui.tsx'
 import { CALL_KINDS, RING_MS, callRings, canOpenChat, getRoom, incomingCall, roomTitle } from '../domain/chat.ts'
@@ -37,10 +37,10 @@ function Media({ stream, video, muted, mirror }: { stream: any; video?: boolean;
   return video ? <video ref={ref} autoPlay playsInline muted={muted} className={mirror ? 'mirror' : ''} /> : <audio ref={ref} autoPlay muted={muted} />
 }
 
-function Person({ name, you, stream, showVideo, mic, note }: { name: any; you?: boolean; stream: any; showVideo: any; mic: any; note?: string }) {
+function Person({ name, you, stream, showVideo, mic, note, className = '', big }: { name: any; you?: boolean; stream: any; showVideo: any; mic: any; note?: string; className?: string; big?: boolean }) {
   return (
-    <div className="call-tile">
-      {showVideo ? <Media stream={stream} video muted={you} mirror={you} /> : <><Avatar name={name} size={54} />{!you && <Media stream={stream} />}</>}
+    <div className={`call-tile ${className}`}>
+      {showVideo ? <Media stream={stream} video muted={you} mirror={you} /> : <><Avatar name={name} size={big ? 96 : 54} />{!you && <Media stream={stream} />}</>}
       <span className="call-name">{!mic && <MicOff size={12} aria-label="Microphone off" />}{you ? 'You' : firstName(name)}{note ? ` · ${note}` : ''}</span>
     </div>
   )
@@ -76,7 +76,9 @@ export function CallsProvider({ user, children }: { user: any; children: React.R
   const [active, setActive] = useState(null) // { id, userId, stream, mic, cam }
   const [peers, setPeers] = useState([])
   const [busy, setBusy] = useState(false)
-  const [small, setSmall] = useState(false)
+  const [view, setView] = useState('window') // window, small, or full: the whole screen, like a meeting
+  const small = view === 'small'; const full = view === 'full'
+  const grown = useRef(null) // the call that already went to the whole screen by itself
   const drag = useDrag(active?.id)
   const [now, setNow] = useState(Date.now())
   const room = useRef(null); const starting = useRef(false); const userId = useRef(null)
@@ -113,8 +115,8 @@ export function CallsProvider({ user, children }: { user: any; children: React.R
           onError: (e) => { console.warn('call', e); toast('Part of the call could not connect. Hang up and try again', 'bad') },
           onMoved: () => { if (room.current === entry) { hangUp({ tell: false, quiet: true }); toast('This call moved to your other tab', 'info') } } }))
       } catch (e) { room.current = null; api.practice.leaveCall(me, id); throw e }
-      setNow(Date.now()); setPeers([]); setSmall(false)
-      setActive({ id, userId: me, stream, mic: true, cam: stream.getVideoTracks().length > 0 })
+      setNow(Date.now()); setPeers([]); setView('window')
+      setActive({ id, userId: me, stream, mic: true, cam: stream.getVideoTracks().length > 0, since: Date.now() })
       if (media.note) toast(media.note, 'info')
     } catch (e) {
       for (const t of stream?.getTracks() || []) t.stop()
@@ -167,7 +169,18 @@ export function CallsProvider({ user, children }: { user: any; children: React.R
   const callRoom = call && getRoom(db, call.channelId)
   const title = callRoom && user ? roomTitle(db, callRoom, user) : ''
   const linked = peers.some((p) => p.state === 'connected')
-  const status = !call ? '' : ringing ? 'Calling…' : !peers.length ? (callRings(call) ? 'Connecting…' : 'Waiting for others to join') : linked ? clock(now - (call.answeredAt || call.startedAt)) : 'Connecting…'
+  // answered (or joined), but no sound or video after 20 seconds
+  const stuck = !!call && !ringing && !linked && callRings(call) && now - Math.max(active?.since || 0, call.answeredAt || 0) > 20000
+  const status = !call ? '' : ringing ? 'Calling…' : stuck ? 'Cannot connect' : !peers.length ? (callRings(call) ? 'Connecting…' : 'Waiting for others to join') : linked ? clock(now - (call.answeredAt || call.startedAt)) : 'Connecting…'
+  // once the call is answered it fills the screen, like a meeting; the person can make it smaller again
+  const answered = !!call && !ringing
+  useEffect(() => { if (answered && active?.id && grown.current !== active.id) { grown.current = active.id; setView('full') } }, [answered, active?.id])
+  useEffect(() => {
+    if (!full) return
+    const key = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) setView('window') }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [full])
   const hasCamera = !!active?.stream.getVideoTracks().length
   const callerName = incoming && userName(db, incoming.by)
   return (
@@ -181,12 +194,18 @@ export function CallsProvider({ user, children }: { user: any; children: React.R
       )}
       {/* inside .app, so the notification and user menus open above it */}
       {active && call && !ended && createPortal(
-        <section ref={drag.ref} style={drag.style} className={`call-card window ${small ? 'small' : ''}`} role="region" aria-label={`${CALL_KINDS[call.kind]}: ${title}`}>
-          <header className="row call-head" title="Drag to move" onPointerDown={drag.onPointerDown}><b className="ellipsis grow">{title}</b><span className="small muted nowrap call-status">{status}</span><IconButton icon={small ? Maximize2 : Minimize2} size={14} className="sm" label={small ? 'Make call window bigger' : 'Make call window smaller'} onClick={() => setSmall((v) => !v)} /></header>
+        <section ref={drag.ref} style={full ? undefined : drag.style} className={`call-card window ${view === 'window' ? '' : view}`} role="region" aria-label={`${CALL_KINDS[call.kind]}: ${title}`}>
+          <header className="row call-head" title={full ? undefined : 'Drag to move'} onPointerDown={full ? undefined : drag.onPointerDown}>
+            <b className="ellipsis grow">{title}</b><span className="small muted nowrap call-status">{status}</span>
+            {full
+              ? <IconButton icon={Minimize} size={16} className="sm" label="Exit full screen" title="Exit full screen (Esc)" onClick={() => setView('window')} />
+              : <>{!small && <IconButton icon={Maximize} size={14} className="sm" label="Full screen" onClick={() => setView('full')} />}<IconButton icon={small ? Maximize2 : Minimize2} size={14} className="sm" label={small ? 'Make call window bigger' : 'Make call window smaller'} onClick={() => setView(small ? 'window' : 'small')} /></>}
+          </header>
           <div className={`call-grid n${Math.min(4, peers.length + 1)}`}>
-            {peers.map((p) => <Person key={p.id} name={userName(db, p.id)} stream={p.stream} mic={p.mic} showVideo={p.cam && p.state === 'connected'} note={p.state === 'connected' ? '' : ['failed', 'disconnected'].includes(p.state) ? 'connection lost' : 'connecting'} />)}
-            <Person name={user?.name} you stream={active.stream} mic={active.mic} showVideo={hasCamera && active.cam} />
+            {peers.map((p) => <Person key={p.id} big={full} name={userName(db, p.id)} stream={p.stream} mic={p.mic} showVideo={p.cam && p.state === 'connected'} note={p.state === 'connected' ? '' : ['failed', 'disconnected'].includes(p.state) ? 'connection lost' : 'connecting'} />)}
+            <Person name={user?.name} you big={full && !peers.length} className={full && peers.length ? 'pip' : ''} stream={active.stream} mic={active.mic} showVideo={hasCamera && active.cam} />
           </div>
+          {stuck && !small && <div className="small call-help" role="status">{SERVER ? 'Could not connect. Ask the other person to reload the page (an update may be waiting), then call again. Some office or mobile networks block calls.' : 'Could not connect. In this demo, calls work only between tabs of this browser.'}</div>}
           <footer className="call-bar">
             <IconButton icon={active.mic ? Mic : MicOff} className={active.mic ? '' : 'off'} label={active.mic ? 'Mute' : 'Unmute'} aria-pressed={!active.mic} onClick={() => change({ mic: !active.mic })} />
             {hasCamera && <IconButton icon={active.cam ? Video : VideoOff} className={active.cam ? '' : 'off'} label={active.cam ? 'Turn camera off' : 'Turn camera on'} aria-pressed={!active.cam} onClick={() => change({ cam: !active.cam })} />}

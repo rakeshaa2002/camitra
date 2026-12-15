@@ -19,8 +19,9 @@ function serverLink(callId, tab) {
   const start = server.callWait(callId, tab).then((r) => r.seq) // only messages after this moment
   return {
     ice: server.callIce().catch(() => ({ iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] })),
-    // one at a time and in order; the call may reach the server a moment after its first message, so try a few times
-    send: (msg) => { out = out.then(async () => { await start.catch(() => {}); for (let i = 0; i < 6; i++) { try { return await server.callSend(callId, msg) } catch (e) { if (closed || (e.code !== 'NOT_FOUND' && e.code !== 'OFFLINE')) return; await pause(1000) } } }) },
+    // one at a time and in order; the call may reach the server a while after its first message (a slow network or a
+    // server waking up), so keep trying for half a minute
+    send: (msg) => { out = out.then(async () => { await start.catch(() => {}); for (let i = 0; i < 30; i++) { try { return await server.callSend(callId, msg) } catch (e) { if (closed || (e.code !== 'NOT_FOUND' && e.code !== 'OFFLINE')) return; await pause(1000) } } }) },
     listen: (fn) => {
       (async () => {
         let after = await start.catch(() => 0)
@@ -38,6 +39,8 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
   const link = SERVER ? serverLink(callId, tab) : tabsLink()
   const peers = new Map() // user id → { pc, stream, state, queue }
   const info = new Map() // user id → { mic, cam }
+  const tabs = new Map() // user id → the tab they are in the call from
+  let heard = false // a message from someone else has arrived
   let mine = { mic: true, cam: stream.getVideoTracks().length > 0 }
   let closed = false
   let chain = Promise.resolve()
@@ -72,7 +75,15 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
     if (closed || m?.callId !== callId || (m.to && m.to !== me)) return
     if (m.from === me) { if (m.type === 'join' && m.tab !== tab) onMoved(); return } // the same person joined from another tab
     if (!allowed(m.from)) return
+    heard = true
     const p = peers.get(m.from)
+    // the same tab saying it joined again has not heard back yet: repeat the answer, without starting over
+    if (m.type === 'join' && p && tabs.get(m.from) === m.tab) {
+      send({ to: m.from, type: 'hello', data: mine })
+      if (p.pc.signalingState === 'have-local-offer') send({ to: m.from, type: 'offer', data: describe(p.pc) })
+      return
+    }
+    if (m.tab) tabs.set(m.from, m.tab)
     if (m.type === 'join') { drop(m.from); send({ to: m.from, type: 'hello', data: mine }); info.set(m.from, m.data); await offer(m.from); emit() }
     else if (m.type === 'hello') { info.set(m.from, m.data); await offer(m.from); emit() }
     else if (m.type === 'state') { info.set(m.from, m.data); emit() }
@@ -85,11 +96,13 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
     } else if (m.type === 'answer' && p?.pc.signalingState === 'have-local-offer') { await p.pc.setRemoteDescription(m.data); await flush(p) }
     else if (m.type === 'ice' && p) { if (p.pc.remoteDescription) await p.pc.addIceCandidate(m.data); else p.queue.push(m.data) }
   }
-  // one message at a time, in order
   // the network helpers first, then the messages, one at a time and in order
   chain = link.ice.then((x) => { ice = x }).catch(() => { ice = { iceServers: [] } })
   link.listen((m) => { chain = chain.then(() => handle(m)).catch((err) => { if (!closed) onError(err) }) })
   send({ type: 'join', data: mine })
+  // say it again until someone answers, in case the first one was lost (for a minute; after that the call is over anyway)
+  let tries = 0
+  const again = setInterval(() => { if (closed || heard || ++tries > 20) clearInterval(again); else send({ type: 'join', data: mine }) }, 3000)
 
   return {
     set(patch) {
@@ -102,6 +115,7 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
       if (closed) return
       if (!quiet) send({ type: 'leave' })
       closed = true
+      clearInterval(again)
       for (const p of peers.values()) p.pc.close()
       peers.clear()
       link.close()
