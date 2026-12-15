@@ -11,6 +11,7 @@ import { platformRoutes } from './routes/platform.ts'
 import { userRoutes } from './routes/users.ts'
 import { workspaceRoutes } from './routes/workspace.ts'
 import { assistantRoutes } from './routes/assistant.ts'
+import { callRoutes } from './routes/calls.ts'
 import { createAssistant } from './rag/assistant.ts'
 import { gemini } from './rag/gemini.ts'
 import { qdrant } from './rag/vectors.ts'
@@ -67,6 +68,7 @@ export function createApp({ db, config, ai }: { db: Db; config: Config; ai?: { l
   app.use('/api/v1/platform', platformRoutes(ctx))
   app.use('/api/v1/clients', clientRoutes(ctx))
   app.use('/api/v1/assistant', assistantRoutes(ctx, assistant))
+  app.use('/api/v1/calls', callRoutes(ctx))
   app.use('/api/v1', userRoutes(ctx))
   app.use(() => fail('NOT_FOUND', 'No such endpoint'))
 

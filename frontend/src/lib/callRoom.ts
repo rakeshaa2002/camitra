@@ -1,24 +1,54 @@
 // The live sound and video of one call: a direct WebRTC connection to each other person in it.
-// DEMO LIMIT: the setup messages go over a BroadcastChannel, so calls connect only between tabs of the same browser.
-// To call other computers, send the same messages through a server and add STUN/TURN servers to ICE.
+// The setup messages (offers, answers, network candidates) go through the server when there is one, so any two
+// computers can connect; in the demo they go over a BroadcastChannel, between tabs of the same browser only.
+// Public STUN servers tell each browser its own address; a network that blocks direct connections needs a TURN server
+// (TURN_URLS in the backend's settings).
+import { SERVER, server } from './server.ts'
+
 const BUS = 'caos.calls'
-const ICE = { iceServers: [] }
+
+// The demo: tabs of this browser.
+function tabsLink() {
+  const bus = new BroadcastChannel(BUS)
+  return { ice: Promise.resolve({ iceServers: [] }), send: (msg) => bus.postMessage(msg), listen: (fn) => { bus.onmessage = (e) => fn(e.data) }, close: () => bus.close() }
+}
+// With the backend: messages are posted to the server, and a request waits there for the next ones.
+function serverLink(callId, tab) {
+  let closed = false, out = Promise.resolve()
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  const start = server.callWait(callId, tab).then((r) => r.seq) // only messages after this moment
+  return {
+    ice: server.callIce().catch(() => ({ iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] })),
+    // one at a time and in order; the call may reach the server a moment after its first message, so try a few times
+    send: (msg) => { out = out.then(async () => { await start.catch(() => {}); for (let i = 0; i < 6; i++) { try { return await server.callSend(callId, msg) } catch (e) { if (closed || (e.code !== 'NOT_FOUND' && e.code !== 'OFFLINE')) return; await pause(1000) } } }) },
+    listen: (fn) => {
+      (async () => {
+        let after = await start.catch(() => 0)
+        while (!closed) {
+          try { const r = await server.callWait(callId, tab, after); after = r.seq; for (const m of r.messages) if (!closed) fn({ callId, ...m }) } catch { await pause(2000) }
+        }
+      })()
+    },
+    close: () => { closed = true }, // stops listening; a last message already queued, such as leaving, still goes once
+  }
+}
 
 export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMoved }) {
-  const bus = new BroadcastChannel(BUS)
   const tab = Math.random().toString(36).slice(2)
+  const link = SERVER ? serverLink(callId, tab) : tabsLink()
   const peers = new Map() // user id → { pc, stream, state, queue }
   const info = new Map() // user id → { mic, cam }
   let mine = { mic: true, cam: stream.getVideoTracks().length > 0 }
   let closed = false
   let chain = Promise.resolve()
 
-  const send = (msg) => { if (!closed) bus.postMessage({ callId, from: me, tab, ...msg }) }
+  const send = (msg) => { if (!closed) link.send(SERVER ? { tab, ...msg } : { callId, from: me, tab, ...msg }) } // the server adds who sent it
   const emit = () => { if (!closed) onPeers([...peers].map(([id, p]) => ({ id, stream: p.stream, state: p.state, ...(info.get(id) || { mic: true, cam: false }) }))) }
   const drop = (id) => { const p = peers.get(id); if (!p) return; peers.delete(id); p.pc.close(); emit() }
+  let ice = null
   function connect(id) {
     if (peers.has(id)) return peers.get(id)
-    const pc = new RTCPeerConnection(ICE)
+    const pc = new RTCPeerConnection(ice)
     const p = { pc, stream: new MediaStream(), state: 'connecting', queue: [] }
     peers.set(id, p)
     for (const t of stream.getTracks()) pc.addTrack(t, stream)
@@ -56,7 +86,9 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
     else if (m.type === 'ice' && p) { if (p.pc.remoteDescription) await p.pc.addIceCandidate(m.data); else p.queue.push(m.data) }
   }
   // one message at a time, in order
-  bus.onmessage = (e) => { chain = chain.then(() => handle(e.data)).catch((err) => { if (!closed) onError(err) }) }
+  // the network helpers first, then the messages, one at a time and in order
+  chain = link.ice.then((x) => { ice = x }).catch(() => { ice = { iceServers: [] } })
+  link.listen((m) => { chain = chain.then(() => handle(m)).catch((err) => { if (!closed) onError(err) }) })
   send({ type: 'join', data: mine })
 
   return {
@@ -72,7 +104,7 @@ export function openRoom({ callId, me, stream, allowed, onPeers, onError, onMove
       closed = true
       for (const p of peers.values()) p.pc.close()
       peers.clear()
-      bus.close()
+      link.close()
       for (const t of stream.getTracks()) t.stop()
     },
   }

@@ -51,6 +51,10 @@ export const server = {
   assistantStatus: () => call('GET', '/assistant/status'),
   ask: (question, history) => post('/assistant/ask', { question, history }),
   sync: (body) => call('POST', '/workspace/sync', body),
+  // a call's setup messages, passed on by the server (lib/callRoom.ts)
+  callIce: () => call('GET', '/calls/ice'),
+  callSend: (callId, msg) => call('POST', `/calls/${encodeURIComponent(callId)}/send`, msg),
+  callWait: (callId, tab, after?) => call('GET', `/calls/${encodeURIComponent(callId)}/wait?${new URLSearchParams({ tab, ...(after == null ? {} : { after: String(after) }) })}`),
   upload: (blob, name) => call('POST', `/files?${new URLSearchParams(name ? { name } : { voice: '1' })}`, blob),
   removeFile: (id) => post(`/files/${encodeURIComponent(id)}/remove`),
   fileUrl: (id, save = false) => `${BASE}/files/${encodeURIComponent(id)}${save ? '?save=1' : ''}`,

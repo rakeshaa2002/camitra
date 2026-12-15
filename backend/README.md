@@ -8,7 +8,7 @@ One super admin adds companies. Each company's managing partner adds their own s
 
 **Email:** fill in `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` in `.env` (for Gmail, an App Password) and a client gets their portal sign-in link by email when you onboard them or click **Portal sign-in**. Without it, the app shows the link to send yourself.
 
-**Not connected yet:** WhatsApp, SMS and other emails (messages are saved and shown in the client portal, not sent), online payments, a live e-signature provider, calls between different computers, and a virus scanner (files are checked by type and content only). Role permissions are fixed.
+**Not connected yet:** WhatsApp, SMS and other emails (messages are saved and shown in the client portal, not sent), online payments, a live e-signature provider, and a virus scanner (files are checked by type and content only). Role permissions are fixed.
 
 ## First time
 

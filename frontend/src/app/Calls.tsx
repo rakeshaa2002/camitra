@@ -1,7 +1,7 @@
 // Audio and video calls for staff and client chats. It sits around the whole staff app, and around the client portal
 // (with its own `user`), so a call continues when you change page. It also tells other tabs who is online:
 // the ringing card, the call window, and useCalls() for the call buttons. Who is in a call is stored through
-// api.practice; the live sound and video are in lib/callRoom.js.
+// api.practice; the live sound and video are in lib/callRoom.ts.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, Minimize2, Maximize2 } from 'lucide-react'
@@ -12,6 +12,7 @@ import { startPresence } from '../lib/presence.ts'
 import { userName } from '../state/selectors.ts'
 import { firstName } from '../lib/format.ts'
 import { openRoom } from '../lib/callRoom.ts'
+import { SERVER } from '../lib/server.ts'
 import '../styles/calls.css'
 
 type Calls = { activeId: string | null; busy: boolean; start: (channelId: string, kind: 'audio' | 'video') => Promise<void>; join: (call: any) => Promise<void> }
@@ -20,7 +21,7 @@ export const useCalls = () => useContext(CallsCtx)
 
 const DENIED = ['NotAllowedError', 'SecurityError']
 async function openMedia(kind) {
-  if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined' || typeof BroadcastChannel === 'undefined') throw new Error('This browser cannot make calls here. Use an up-to-date browser on https or localhost')
+  if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined' || (!SERVER && typeof BroadcastChannel === 'undefined')) throw new Error('This browser cannot make calls here. Use an up-to-date browser on https or localhost')
   const ask = (video) => navigator.mediaDevices.getUserMedia({ audio: true, video })
   try { return { stream: await ask(kind === 'video') } } catch (e) {
     if (DENIED.includes(e.name)) throw new Error(`Allow the microphone${kind === 'video' ? ' and camera' : ''} in your browser, then try again`)
@@ -191,7 +192,7 @@ export function CallsProvider({ user, children }: { user: any; children: React.R
             {hasCamera && <IconButton icon={active.cam ? Video : VideoOff} className={active.cam ? '' : 'off'} label={active.cam ? 'Turn camera off' : 'Turn camera on'} aria-pressed={!active.cam} onClick={() => change({ cam: !active.cam })} />}
             <IconButton icon={PhoneOff} className="end" label="Hang up" onClick={() => hangUp()} />
           </footer>
-          <div className="tiny muted center call-demo">Demo: calls connect only between tabs of this browser</div>
+          {!SERVER && <div className="tiny muted center call-demo">Demo: calls connect only between tabs of this browser</div>}
         </section>, document.querySelector('.app') || document.body)}
     </CallsCtx.Provider>
   )
