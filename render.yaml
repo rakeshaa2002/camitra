@@ -28,6 +28,13 @@ services:
         value: "true"
       - key: TRUST_PROXY # Render's own proxy
         value: "1"
+      # Render asks for these three when you deploy. The first start makes both logins from them (backend/src/firststart.ts).
+      - key: ADMIN_EMAIL # your own sign-in as super admin
+        sync: false
+      - key: ADMIN_PASSWORD # at least 12 characters
+        sync: false
+      - key: DEMO_PASSWORD # for every sign-in of the demo company, at least 12 characters
+        sync: false
       # Optional, added by hand in the service's Environment tab:
       #   GEMINI_API_KEY, QDRANT_URL, QDRANT_API_KEY   the Practice Assistant's knowledge answers (Qdrant Cloud has a free plan)
       #   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS   email, on a paid plan only: free services cannot reach mail servers

@@ -138,21 +138,23 @@ On the free tier Google may keep and use what it is sent. So PAN, GSTIN, Aadhaar
 
 **The free plan is for demos only.** The database stops after 30 days, is deleted 14 days later and has no backups. The site sleeps after 15 minutes without visitors and takes about a minute to wake, so open it before a demo. Free services cannot send email: the app shows each sign-in link to pass on yourself.
 
-1. In Render: **New → Blueprint**, choose this repository, **Apply**. The first build takes a few minutes.
-2. Open the database's page, copy the **External Database URL**, and on your own computer make `backend/.env.render` (git ignores it):
+1. In Render: **New → Blueprint** and choose this repository.
+2. Render asks for three values: `ADMIN_EMAIL` and `ADMIN_PASSWORD` for your own sign-in as super admin, and `DEMO_PASSWORD` for every sign-in of the demo company. Use at least 12 characters, and not the demo password in this README, which is public.
+3. **Apply.** The first start makes the tables, your sign-in and the demo company (`src/firststart.ts`), so it takes a few minutes. When the service is **Live**, open its address and sign in, for example as `rajiv@iyermenon.demo`.
 
-   ```
-   DATABASE_URL=the External Database URL
-   APP_URL=https://your-service.onrender.com
-   ```
-3. Still on your computer, in `backend/`:
+The log says `[setup] … not made` with the reason if a value was refused: correct it in the service's Environment tab, and the next start tries again. Once made, changing these values changes nothing; change passwords in the app.
 
-   ```bash
-   npm run cli:render -- create-admin --name "Your name" --email you@company.com   # prints your sign-in link
-   npm run cli:render -- demo-firm --password "a new password"                       # the demo company; choose your own password, the default is public
-   ```
+**The command line for Render.** The sample dates are those of the day it was deployed. To fill the demo company with today's, copy the database's **External Database URL** from Render, put it in `backend/.env.render` on your own computer (git ignores it) and run the command in `backend/`:
 
-Before each demo, `npm run cli:render -- demo-firm --refresh` fills the demo company with that day's sample data. For the Assistant's knowledge answers, add `GEMINI_API_KEY`, `QDRANT_URL` and `QDRANT_API_KEY` (Qdrant Cloud) in the service's Environment tab.
+```
+DATABASE_URL=the External Database URL
+APP_URL=https://your-service.onrender.com
+```
+```bash
+npm run cli:render -- demo-firm --refresh
+```
+
+For the Assistant's knowledge answers, add `GEMINI_API_KEY`, `QDRANT_URL` and `QDRANT_API_KEY` (Qdrant Cloud) in the Environment tab.
 
 For real clients, change both `plan: free` lines to paid plans first. Then email works too.
 
