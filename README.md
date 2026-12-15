@@ -18,4 +18,4 @@ The Practice Assistant answers how-to questions from each firm's knowledge base 
 
 To see the app with demo data and no backend, run `npm run dev:demo` in `frontend/`. [frontend/README.md](frontend/README.md) covers the demo logins and what is simulated.
 
-CI (`.github/workflows/ci-cd.yml`) tests and builds `frontend/`, and pushes to `main` deploy the demo to GitHub Pages.
+CI/CD (`.github/workflows/ci-cd.yml`): every push and pull request runs the type checks, the frontend tests and build, and the backend tests against PostgreSQL. Render deploys a push to `main` only after these pass (`autoDeployTrigger: checksPass` in `render.yaml`), and GitHub Pages gets the demo build.

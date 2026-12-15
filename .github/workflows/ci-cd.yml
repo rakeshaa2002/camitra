@@ -1,5 +1,9 @@
-# CI: install, check the types, run the acceptance/unit tests and build the React app (frontend/) on every push and pull request.
-# CD: on main, publish its static build (frontend/dist/) to GitHub Pages.
+# CI, on every push and pull request:
+#   frontend  type check, tests and the production build (frontend/)
+#   backend   type check and tests against a real PostgreSQL (backend/)
+# CD, on main once both pass:
+#   Render deploys the live site by itself (render.yaml: autoDeployTrigger: checksPass), so a failing check stops the deploy.
+#   GitHub Pages gets the demo build (frontend/dist/), when Pages is switched on.
 name: CI/CD
 
 on:
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   test-build:
-    name: Test & build
+    name: Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -50,9 +54,53 @@ jobs:
         with:
           path: frontend/dist
 
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ca_firm
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: ca_firm_test # the tests use DB_NAME + "_test" and empty it first
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ca_firm" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # Throwaway values for this run only. Never real keys.
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: ca_firm
+      DB_USER: ca_firm
+      DB_PASSWORD: ci-only
+      APP_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000001"
+      JWT_SECRET: "0000000000000000000000000000000000000000000000000000000000000002"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Install (the backend runs the frontend's rules)
+        run: npm --prefix frontend ci && npm --prefix backend ci
+
+      - name: Type check
+        working-directory: backend
+        run: npm run typecheck
+
+      - name: Tests
+        working-directory: backend
+        run: npm test
+
   deploy:
     name: Deploy to GitHub Pages
-    needs: test-build
+    needs: [test-build, backend]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

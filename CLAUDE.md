@@ -49,7 +49,7 @@ npm run build          # dist/ (base './', works from any sub-path)
 npm run preview        # serve dist on :4173
 ```
 
-There is no linter. CI (`.github/workflows/ci-cd.yml`, at the repository root) runs `npm ci`, `npm run typecheck`, `npm test` and `npm run build` (Node 24) in `frontend/`; pushes to `main` deploy `frontend/dist/` to GitHub Pages (skips with a warning until Pages is enabled in repo settings).
+There is no linter. CI (`.github/workflows/ci-cd.yml`, at the repository root) runs `npm ci`, `npm run typecheck`, `npm test` and `npm run build` (Node 24) in `frontend/`, and the backend's typecheck and tests against a PostgreSQL service container. Render deploys `main` only after these checks pass (`autoDeployTrigger: checksPass`); pushes to `main` also deploy `frontend/dist/` to GitHub Pages (skips with a warning until Pages is enabled in repo settings).
 
 ## TypeScript
 
